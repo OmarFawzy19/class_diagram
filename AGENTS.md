@@ -1,5 +1,8 @@
 # AGENTS.md
 
+**Read [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) first.** It explains the product, architecture, code
+map and rules. This file covers how to work in this repository.
+
 Design documentation for **Sentry Loop**, a graduation project: a security product that joins live
 attack traffic on a route to the code weakness a static scan found on that same route.
 
@@ -15,7 +18,7 @@ commit `8c43cbe`, 13 November 2026).
 ## Working from the handbook
 
 The PDF is not committed. If the user has not attached it or given a path, ask for it. Do not draw
-from this file alone or from memory.
+class diagrams from this file, from `PROJECT_CONTEXT.md` or from memory.
 
 Convert it once, outside the repository, then search the text:
 
@@ -91,30 +94,9 @@ row here.
 
 ## System facts
 
-**Runtime path:** SDK → `POST /v1/ingest` (api) → `stream:events` → detector → `stream:detections` →
-incident → `stream:incidents` → agent → an action in state `proposed` → executor → `blocks` →
-SDK polls the blocklist.
-
-**Static path:** GitHub webhook → `scans` row → scanner-fetch → `stream:scans-fetched` →
-scanner-analyze → `code_findings` → `findings_index`, which is joined to incidents on
-`(site_id, route)` or `(site_id, package)`.
-
-- Services do not import each other. They meet at Redis streams, Postgres tables and the four
-  contracts. The direct call the handbook describes is api → executor, over the internal `/internal`
-  HTTP routes. The detector also exposes a read-only HTTP API (`DET-07`).
-- `api`, `executor`, `web` and the SDK are TypeScript. `detector`, `incident`, `agent`, `scanner`
-  and `watch` are Python.
-- The scanner is two containers sharing one codebase: `scanner-fetch` has internet access and a
-  token, `scanner-analyze` has neither.
-- Action kinds are closed at four: `alert`, `temp_block`, `rate_limit`, `request_approval`.
-- Terminal action states: `expired`, `undone`, `rejected`, `failed`. The agent never approves its own
-  action; the executor is the only component that enforces.
-- `Detection` is an observation and `Incident` is a grouping. Neither means an attack succeeded.
-- Designed but not running at that commit: `watch` has no processing loop, and `audit_findings` has
-  no production writer. Mark these as not wired if a diagram shows them.
-
-**Wording.** The product never claims a breach, compromise or successful attack. Use *attempted,
-probed, targeted, matched, observed* in labels and notes.
+These are in [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md). When a diagram shows something listed as
+incomplete in its section 11, mark it as not wired. Follow its wording rule (section 9, rule 12) in
+labels and notes.
 
 ## Task: class diagrams
 
