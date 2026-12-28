@@ -6,9 +6,9 @@ map and rules. This file covers how to work in this repository.
 Design documentation for **Sentry Loop**, a graduation project: a security product that joins live
 attack traffic on a route to the code weakness a static scan found on that same route.
 
-This repository holds diagrams, not the product. The product's source is not here and may not be
-reachable, so everything drawn comes from the engineering handbook (354-page PDF, source tree at
-commit `8c43cbe`, 13 November 2026).
+This repository holds design documents, not the product. **No product code exists yet.** The plan is the
+engineering handbook (354-page PDF, 13 November 2026), which describes the system as if it were already
+built.
 
 - [Working from the handbook](#working-from-the-handbook): read before any task
 - [System facts](#system-facts): what every diagram must agree with
@@ -78,8 +78,8 @@ This is where a diagram most easily becomes fiction:
 - **No enum members**, except where a signature or the prose spells them out.
 - **No table columns** beyond those mentioned in passing. There is no DDL dump.
 
-Never fill these gaps by inference. Omit the item and list it under "Not shown" next to the diagram.
-If the user can supply the source file, ask for that instead of guessing.
+These are design decisions. Take them from the approved design in `.sop/planning/design/`, label them as
+proposed, and never present them as coming from the handbook.
 
 ### Where the handbook disagrees with itself
 
@@ -88,15 +88,16 @@ If the user can supply the source file, ask for that instead of guessing.
 | Blocklist endpoint | `GET /v1/blocklist` in the prose, `GET /v1/sdk/blocklist` in the reference | `/v1/sdk/blocklist` |
 | Containers | "Eleven" in the prose, twelve rows in the table on page 6 | List them by name, give no count |
 | Reference section | The introduction calls it Part VII | It is Part XI |
+| Number of tables | The heading on page 9 says twenty-six, but the list has 27 names | 27 |
 
 If you find another conflict, prefer the reference section, which was extracted by script, and add a
 row here.
 
 ## System facts
 
-These are in [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md). When a diagram shows something listed as
-incomplete in its section 11, mark it as not wired. Follow its wording rule (section 9, rule 12) in
-labels and notes.
+These are in [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md). When a diagram touches a gap listed in
+its section 11, follow the approved design or mark the point as open. Follow its wording rule
+(section 9, rule 12) in labels and notes.
 
 ## Task: class diagrams
 

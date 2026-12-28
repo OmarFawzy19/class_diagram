@@ -24,12 +24,14 @@ be 4.3.5.2; the user has not confirmed this.
 
 ## Material available
 
-- The engineering handbook (354-page PDF, commit `8c43cbe`). It is not committed to this repository.
+- The engineering handbook (354-page PDF, dated 13 November 2026). It is not committed to this
+  repository. It describes the system as if it were already built.
 - [PROJECT_CONTEXT.md](../../PROJECT_CONTEXT.md), a summary of the project taken from the handbook.
 
 ## Known limits
 
+- No code exists yet. The user confirmed this on 28 December 2026, so the handbook is the plan and the
+  diagrams show the proposed design.
 - The handbook lists classes, methods and types, but not class fields.
-- It names all 26 database tables and 14 enum types, but it does not list their columns.
-- The product's source code is not in this repository. `infra/prisma/schema.prisma` from that source
-  would supply the columns, keys and relationships.
+- It names all the database tables and 14 enum types, but it does not list their columns. The columns,
+  keys and relationships have to be designed. Its heading says 26 tables, but it lists 27.
