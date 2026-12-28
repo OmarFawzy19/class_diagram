@@ -100,6 +100,10 @@ labels and notes.
 
 ## Task: class diagrams
 
+> **Being replanned.** The user chose PlantUML over Mermaid. This task and the data modeling task are
+> being planned in [.sop/planning](.sop/planning/rough-idea.md). Once the design there is approved, it
+> replaces anything below that differs.
+
 **Goal:** UML class diagrams of the production code that a reader can check against the handbook.
 
 ### Scope
