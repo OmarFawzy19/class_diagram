@@ -34,8 +34,8 @@ Page numbers are PDF pages of the handbook. In the tables below:
 |---|---|---|---|
 | `orgs` | `id` | Creation time, because organisations are listed oldest first | 116, 335 |
 | `users` | `email` (case-insensitive, unique), `locked_until` (a time, not a flag) | Password hash (argon2id), count of failed sign-ins | 44, 45, 47, 311 |
-| `memberships` | `accepted_at`, empty until the invitation is accepted. Role is `owner` or `member` | User and organisation references | 59, 319 |
-| `sites` | `id`, `org_id`, `monitor_until`. Unique on `(org_id, id)`. Cannot enforce before the 7-day monitoring window closes | Name (up to 80 characters), mode, last contact time | 11, 53, 60, 338 |
+| `memberships` | `accepted_at`, empty until the invitation is accepted. Role is `owner` or `member` | User and organisation references | 59, 311, 319 |
+| `sites` | `id`, `org_id`, `monitor_until`. Unique on `(org_id, id)`. Cannot enforce before the 7-day monitoring window closes | Name (up to 80 characters), mode, last contact time | 11, 53, 60, 256, 338 |
 | `site_keys` | `id`, `org_id`, `site_id`, `prefix`, `key_hash`, `revoked_at` | Last use time | 10, 44 |
 
 ### Runtime
@@ -71,7 +71,7 @@ Page numbers are PDF pages of the handbook. In the tables below:
 
 | Table | Named columns and rules | Implied | Pages |
 |---|---|---|---|
-| `actions` | `org_id`, `site_id`, `incident_id` (points to `incidents.id`), `expires_at`. One proposal per incident | Kind, state, source, target, reason code, explanation, confidence, duration, rate | 11, 127, 138, 233, 308, 319 |
+| `actions` | `org_id`, `site_id`, `incident_id` (points to `incidents.id`), `expires_at`. One proposal per incident | Kind, state, source, target, reason code, explanation, confidence, duration, rate | 11, 127, 137, 138, 233, 308, 319 |
 | `approvals` | `requested_at`, `expires_at` (required, later than the request), `decided_by` (emptied if the user is deleted). A partial index covers undecided rows | Action reference, decision | 224, 320 |
 | `blocks` | `until` (required), `state` (free text: `active`, `expired`, `undone`). A rate limit needs a rate. An address range with host bits set is rejected | Kind, address range, rate, action reference | 226, 322, 338 |
 | `allowlist` | An address matches if it falls inside a listed range. It always wins over a block | Address range | 13, 322 |
@@ -82,7 +82,7 @@ Page numbers are PDF pages of the handbook. In the tables below:
 | Table | Named columns and rules | Implied | Pages |
 |---|---|---|---|
 | `notifications` | `channel`, `status` (text, may be empty), `sent_at`, `incident_id` (no foreign key) | Recipient | 231, 324, 325, 333 |
-| `devices` | `revoked_at`. Revoking keeps the row | Push address, user | 229, 325 |
+| `devices` | `revoked_at`. Revoking keeps the row | Push address, user | 124, 229, 325 |
 | `audit_log` | `org_id`, `actor_type`, `actor_id` (may be empty), `event` and `entity_type` (both required), `before`, `after`. Free text is limited to 2,000 characters | Entity id, time | 225, 321, 323 |
 
 ## Enum types
@@ -98,7 +98,7 @@ Page numbers are PDF pages of the handbook. In the tables below:
 | `block_kind` | – | Not printed. Contract CON-03 uses `block` and `limit` | 12 |
 | `finding_source` | `code`, `dep`, `audit` | Printed | 249 |
 | `finding_status` | `open`, `fixed`, `ignored` | Printed | 249 |
-| `scan_status` | `queued`, `running`, `done`, `failed`, `timeout` | Collected from two places | 167, 339 |
+| `scan_status` | `queued`, `running`, `done`, `failed`, `timeout` | Collected from three places | 167, 339, 340 |
 | `membership_role` | `owner`, `member` | Printed | 59 |
 | `notification_channel` | `email`, `push` | Printed | 231 |
 | `actor_type` | `user`, `agent`, `system` | Printed | 225 |

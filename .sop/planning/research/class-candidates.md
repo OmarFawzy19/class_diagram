@@ -26,7 +26,8 @@ Three facts limit how this list can be used:
 
 - **No fields are printed.** Attributes in the diagram are design decisions.
 - **The API and the executor are mostly functions.** Most of their classes are error types. The
-  executor's main work is done by functions such as `applyTransition`, `decide` and `undo` (p. 224, 226, 234).
+  executor's main work is done by functions such as `applyTransition`, `decide` and `undo`
+  (p. 224, 226, 234).
 - **Data classes are scattered.** `Incident`, `Severity` and `Finding` are defined separately in several
   services.
 
@@ -93,7 +94,7 @@ flowchart TB
 | Detections form an incident | Description of `IncidentKey` | 111 |
 | The incident builder looks for an open finding | `IncidentStore._correlate` | 112 |
 | Three kinds of finding feed one index | `FindingsIndex.reconcile` covers all three source tables | 110 |
-| An action belongs to an incident | `actions.incident_id` | 138 |
+| An action belongs to an incident | `actions.incident_id` | 137 |
 | The agent only proposes | Every action starts as `proposed` | 16 |
 | A person decides about an action | `decide` applies one human decision to one stored request | 224 |
 | Only `temp_block` and `rate_limit` create a block | `ENFORCING_KINDS` | 233 |
