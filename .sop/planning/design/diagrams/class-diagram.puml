@@ -1,0 +1,157 @@
+@startuml
+' Sentry Loop: class diagram of the proposed design
+' The colours are the same as in the ERD. White classes are services.
+' <U+00A0> is an invisible space. It keeps the labels away from the lines.
+' The order of the classes and lines decides the layout, so keep it when you edit.
+hide circle
+hide empty members
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam backgroundColor white
+' Liberation Sans is as wide as Arial. Write Arial on a computer that does not have it.
+skinparam defaultFontName Liberation Sans
+skinparam defaultFontSize 12
+skinparam ClassBackgroundColor white
+skinparam ClassBorderColor #404040
+skinparam ArrowColor #404040
+skinparam Padding 0
+skinparam linetype polyline
+skinparam nodesep 44
+skinparam ranksep 34
+class Block #header:F4D9E3 {
+  -kind: BlockKind
+  -ipRange: IPRange
+  -until: DateTime
+  -state: BlockState
+  +isActive(): Boolean
+}
+class Executor <<service>> #header:FFFFFF {
+  +apply(action)
+  +requestApproval(action)
+  +undo(action, user)
+  +expireDue()
+}
+abstract class Finding #header:E2EFDA {
+  -attackClass: AttackClass
+  -severity: Severity
+  -status: FindingStatus
+  +isOpen(): Boolean
+}
+class Site #header:DCE8F7 {
+  -name: String
+  -mode: SiteMode
+  -monitorUntil: DateTime
+  +setMode(mode)
+}
+class CodeFinding #header:E2EFDA {
+  -filePath: String
+  -line: Integer
+  -route: String [0..1]
+}
+class DependencyFinding #header:E2EFDA {
+  -package: String
+  -version: String
+}
+class Rule #header:FBE3D6 {
+  -id: String
+  -attackClass: AttackClass
+  -severity: Severity
+  +matches(event): Boolean
+}
+class Event #header:FBE3D6 {
+  -time: DateTime
+  -method: String
+  -route: String
+  -status: Integer
+  -ip: IPAddress
+}
+class Approval #header:F4D9E3 {
+  -requestedAt: DateTime
+  -expiresAt: DateTime
+  -decision: ApprovalDecision [0..1]
+  +decide(user, decision)
+}
+class Agent <<service>> #header:FFFFFF {
+  +decide(incident): Action
+  +validate(answer): Boolean
+}
+class Action #header:F4D9E3 {
+  -kind: ActionKind
+  -state: ActionState
+  -target: String
+  -explanation: String
+  -expiresAt: DateTime [0..1]
+  +isEnforcing(): Boolean
+}
+class IncidentBuilder <<service>> #header:FFFFFF {
+  +record(detection): Incident
+  +correlate(incident)
+  +closeQuiet()
+}
+class Organization #header:DCE8F7 {
+  -name: String
+  -createdAt: DateTime
+}
+class User #header:DCE8F7 {
+  -email: String
+  -name: String [0..1]
+}
+class Detection #header:FBE3D6 {
+  -time: DateTime
+  -matchedField: String [0..1]
+  -severity: Severity
+  -mode: SiteMode
+}
+class Membership #header:DCE8F7 {
+  -role: MembershipRole
+  -acceptedAt: DateTime [0..1]
+}
+class AuditFinding #header:E2EFDA {
+  -checkName: String
+  -observedAt: DateTime
+}
+class Incident #header:FBE3D6 {
+  -sourceIp: IPAddress
+  -attackClass: AttackClass
+  -severity: Severity
+  -openedAt: DateTime
+  -closedAt: DateTime [0..1]
+  +isOpen(): Boolean
+}
+class Detector <<service>> #header:FFFFFF {
+  +evaluate(event): Detection [*]
+}
+class FindingsIndex <<service>> #header:FFFFFF {
+  +reconcile()
+  +findOpen(incident): Finding [0..1]
+}
+Approval <.. Executor : <<create>>
+Approval "0..1" - "1" Action : <U+00A0><U+00A0>
+Organization "<U+00A0><U+00A0>1" *- "0..*" Site : <U+00A0><U+00A0>
+Site "1<U+00A0>" *-- "0..*" Incident
+User "0..*" - "0..*" Organization : <U+00A0><U+00A0>
+Event "0..1" - "0..*<U+00A0><U+00A0><U+00A0><U+00A0>" Detection : <U+00A0><U+00A0>
+Site "1" *-- "0..*<U+00A0><U+00A0><U+00A0><U+00A0><U+00A0>" Finding
+Finding <|-- DependencyFinding
+Rule "1<U+00A0>" -- "0..*" Detection
+Detection <.. IncidentBuilder
+Detector ..> Detection : <<create>>
+Incident "0..*" --> "0..1<U+00A0><U+00A0><U+00A0><U+00A0><U+00A0><U+00A0>" Finding
+Executor .> Block : <<create>>
+Finding <|-- CodeFinding
+Incident <.. Agent
+Action "0..*" - "1" Incident : <U+00A0><U+00A0>
+Block "0..1" -- "1<U+00A0><U+00A0><U+00A0>" Action
+Finding <|-- AuditFinding
+User "0..1" -- "0..*" Approval
+Incident <.. IncidentBuilder : <<create>>
+Detector ..> Rule
+Finding <.. FindingsIndex
+IncidentBuilder ..> FindingsIndex
+Action <.. Agent : <<create>>
+Site "<U+00A0><U+00A0>1" *- "0..*" Event : <U+00A0><U+00A0>
+Action <.. Executor
+Incident "<U+00A0>0..1" o- "0..*" Detection : <U+00A0><U+00A0>
+Detector ..> Event
+Membership .. (Organization, User)
+@enduml

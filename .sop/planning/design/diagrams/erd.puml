@@ -1,0 +1,197 @@
+@startuml
+' Sentry Loop: entity-relationship diagram of the proposed database
+' Made by tools/make_erd.py from the tested database. Change schema.sql instead of this file.
+' 27 tables and 34 of 41 links. Lines to sites that are left out:
+' scans, code_findings, dep_findings, audit_findings, findings_index, actions, blocks
+hide circle
+hide methods
+skinparam shadowing false
+skinparam backgroundColor white
+' Liberation Sans is as wide as Arial. Write Arial on a computer that does not have it.
+skinparam defaultFontName Liberation Sans
+skinparam defaultFontSize 12
+skinparam ClassBackgroundColor white
+skinparam ClassBorderColor #404040
+skinparam ArrowColor #404040
+skinparam Padding 0
+skinparam linetype ortho
+skinparam nodesep 14
+skinparam ranksep 38
+left to right direction
+entity rules #header:FBE3D6 {
+  * id PK
+}
+entity site_keys #header:DCE8F7 {
+  * id PK
+  * org_id FK
+  * site_id FK
+}
+entity notifications #header:E7E6E6 {
+  * id PK
+  * org_id FK
+  * incident_id FK
+  * user_id FK
+}
+entity events #header:FBE3D6 {
+  * site_id PK, FK
+  * event_id PK
+  * org_id FK
+}
+entity incidents #header:FBE3D6 {
+  * id PK
+  * org_id FK
+  * site_id FK
+  correlated_finding_id FK
+}
+entity sites #header:DCE8F7 {
+  * id PK
+  * org_id FK
+}
+entity scans #header:E2EFDA {
+  * id PK
+  * org_id FK
+  * site_id FK
+  * repo_id FK
+}
+entity audit_findings #header:E2EFDA {
+  * id PK
+  * org_id FK
+  * site_id FK
+  * verification_id FK
+}
+entity incident_detections #header:FBE3D6 {
+  * detection_id PK, FK
+  * incident_id FK
+  * org_id FK
+}
+entity rule_settings #header:FBE3D6 {
+  * site_id PK, FK
+  * rule_id PK, FK
+  * org_id FK
+}
+entity orgs #header:DCE8F7 {
+  * id PK
+}
+entity code_findings #header:E2EFDA {
+  * id PK
+  * org_id FK
+  * site_id FK
+  * scan_id FK
+}
+entity audit_log #header:E7E6E6 {
+  * id PK
+  * org_id FK
+}
+entity domain_verifications #header:E2EFDA {
+  * id PK
+  * org_id FK
+  * site_id FK
+}
+entity findings_index #header:FFF2CC {
+  * id PK
+  * org_id FK
+  * site_id FK
+  code_finding_id FK
+  dep_finding_id FK
+  audit_finding_id FK
+}
+entity detections #header:FBE3D6 {
+  * id PK
+  * org_id FK
+  * site_id FK
+  event_id FK
+  * rule_id FK
+}
+entity allowlist #header:F4D9E3 {
+  * id PK
+  * org_id FK
+  * site_id FK
+}
+entity advisories #header:E2EFDA {
+  * id PK
+}
+entity agent_calls #header:F4D9E3 {
+  * id PK
+  * org_id FK
+  * incident_id FK
+}
+entity repos #header:E2EFDA {
+  * id PK
+  * org_id FK
+  * site_id FK
+}
+entity users #header:DCE8F7 {
+  * id PK
+}
+entity memberships #header:DCE8F7 {
+  * org_id PK, FK
+  * user_id PK, FK
+}
+entity blocks #header:F4D9E3 {
+  * id PK
+  * org_id FK
+  * site_id FK
+  * action_id FK
+}
+entity dep_findings #header:E2EFDA {
+  * id PK
+  * org_id FK
+  * site_id FK
+  * repo_id FK
+  * advisory_id FK
+}
+entity devices #header:E7E6E6 {
+  * id PK
+  * org_id FK
+  * user_id FK
+}
+entity approvals #header:F4D9E3 {
+  * id PK
+  * org_id FK
+  * action_id FK
+  decided_by FK
+}
+entity actions #header:F4D9E3 {
+  * id PK
+  * org_id FK
+  * site_id FK
+  * incident_id FK
+}
+orgs ||--o{ memberships
+memberships }o--|| users
+orgs ||-o{ sites
+sites ||--o{ site_keys
+sites ||--o{ events
+events |o--o{ detections
+detections }o--|| rules
+sites ||--o{ detections
+findings_index |o--o{ incidents
+sites ||--o{ incidents
+detections ||--o| incident_detections
+incidents ||--o{ incident_detections
+rules ||--o{ rule_settings
+sites ||--o{ rule_settings
+sites ||--o{ repos
+repos ||--o{ scans
+scans ||--o{ code_findings
+dep_findings }o--|| advisories
+repos ||--o{ dep_findings
+domain_verifications ||--o{ audit_findings
+sites ||--o{ domain_verifications
+audit_findings |o--o| findings_index
+code_findings |o--o| findings_index
+dep_findings |o--o| findings_index
+incidents ||--o{ actions
+actions ||--o| approvals
+users |o--o{ approvals
+actions ||--o| blocks
+sites ||--o{ allowlist
+incidents ||--o{ agent_calls
+incidents ||--o{ notifications
+memberships ||--o{ notifications
+devices }o--|| memberships
+orgs ||--o{ audit_log
+legend bottom center
+|<#DCE8F7>  Tenancy  |<#FBE3D6>  Runtime  |<#E2EFDA>  Static analysis  |<#FFF2CC>  Correlation  |<#F4D9E3>  Enforcement  |<#E7E6E6>  Delivery and record  |
+endlegend
+@enduml

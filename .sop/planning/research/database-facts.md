@@ -56,7 +56,7 @@ Page numbers are PDF pages of the handbook. In the tables below:
 | `repos` | – | GitHub installation id, `owner/repo` name | 56, 157 |
 | `scans` | `repo_id`, `sha`, `started_at`. Unique on `(repo_id, sha)`. Ends as `done`, `failed` or `timeout` | Finish time, files scanned, error text | 56, 167, 186, 340, 341 |
 | `code_findings` | `snippet_redacted`, the only column that may hold customer code. One row per rule, file and line in a scan | File path, line, severity, status, attack class | 119, 203, 341, 342 |
-| `dep_findings` | A new package version updates the row instead of adding one | Package, version, advisory, status, severity (may be empty) | 215, 217, 222, 347 |
+| `dep_findings` | A new package version updates the row instead of adding one | Ecosystem, package, version, advisory, status, severity (may be empty) | 215, 217, 222, 347 |
 | `audit_findings` | `observed_at`. Needs a verified domain and is deleted with it. Has no update time | Attack class, severity (may be empty) | 309, 327, 328 |
 | `advisories` | – | Advisory id, severity, list of CWE ids | 217, 220 |
 | `domain_verifications` | `verified_at`, `last_result`. A failed check keeps `verified_at` | Canonical domain, token | 156, 172, 309 |
@@ -155,7 +155,7 @@ suggestion for the design, not a decision.
 | # | Gap | Effect if left alone | Suggested fix | Page |
 |---|---|---|---|---|
 | 1 | `code_findings` has no `route` | A code weakness would match every attack on the site, which defeats the main feature | Add an optional `route` column | 342, 352 |
-| 2 | `dep_findings` uniqueness ignores the ecosystem | npm and PyPI packages with the same name collide | Add `ecosystem`, and leave the version out of the unique key | 348, 352 |
+| 2 | `dep_findings` uniqueness ignores the ecosystem | npm and PyPI packages with the same name collide | The table already has an `ecosystem` column. Add it to the unique key, and leave the version out of that key | 215, 348, 352 |
 | 3 | `attack_class` accepts any text | A misspelled class would never match, with no error | One shared domain type that allows only the eight values | 327 |
 | 4 | `notifications.incident_id` has no foreign key | A notification can point to the wrong incident or to none | A real foreign key to `incidents.id` | 325 |
 | 5 | `notifications.status` may be empty | An empty status can leave a message unsent | Required, starting as `queued` | 324 |
@@ -163,3 +163,4 @@ suggestion for the design, not a decision.
 | 7 | `findings_index` points to three different tables | The database cannot check one shared `source_id` | Three optional foreign keys, with a check that exactly one is set | 119 |
 | 8 | Sliding windows have no table | `rule_settings.rule_id` cannot have a foreign key | List the 4 windows in `rules`, marked by a type column | 73, 100 |
 | 9 | Three enums are not fully printed | – | Choose the missing values: `approved`; `block` and `limit`; `accepted`, `downgraded`, `rejected_schema` and `rejected_policy` | 12, 127, 320 |
+| 10 | The GitHub webhook must find a repository before the customer is known | Row-level security hides every repository, so no scan starts | A third lookup function, like the two for site keys and sign-in | 10, 56 |
