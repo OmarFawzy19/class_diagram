@@ -10,15 +10,24 @@ This repository holds design documents, not the product. **No product code exist
 engineering handbook (354-page PDF, 13 November 2026), which describes the system as if it were already
 built.
 
-- [Working from the handbook](#working-from-the-handbook): read before any task
+| Path | Contents |
+|---|---|
+| `report/` | The finished Word file with report sections 4.3.3.1, 4.3.5.1 and 4.3.5.2, and its two figures |
+| [.sop/planning/design](.sop/planning/design/detailed-design.md) | The approved design, its sources, and the tools that make the report files |
+| `.sop/planning/research/` | What the handbook says about tables and classes, with page numbers |
+| [.sop/planning/summary.md](.sop/planning/summary.md) | A short overview of the finished work |
+
+- [Working from the handbook](#working-from-the-handbook): read before you add anything new
 - [System facts](#system-facts): what every diagram must agree with
-- [Task: class diagrams](#task-class-diagrams)
+- [Making the report files again](#making-the-report-files-again): the commands, in order
+- [Task: class diagram](#task-class-diagram)
+- [Task: database schema and ERD](#task-database-schema-and-erd)
 - [Adding a task](#adding-a-task)
 
 ## Working from the handbook
 
-The PDF is not committed. If the user has not attached it or given a path, ask for it. Do not draw
-class diagrams from this file, from `PROJECT_CONTEXT.md` or from memory.
+The PDF is not committed. If a task needs something that the approved design does not contain, and the user
+has not attached the PDF or given a path, ask for it. Never add classes, tables or signatures from memory.
 
 Convert it once, outside the repository, then search the text:
 
@@ -68,6 +77,11 @@ The reference section by area. Production modules and tests are mixed inside eac
 - Long signatures wrap over several lines, and the right-hand description column interleaves with
   them. Rejoin the signature before copying it. If the text is ambiguous, look at the PDF page.
 - A blank description means the source had no comment. Leave it blank.
+- About forty names, such as `Severity`, `Settings`, `Envelope`, `Stats`, `Outcome`, `TenantPool` and
+  `Runner`, are defined separately in several places. They are different classes.
+- Much of the TypeScript is functions, not classes.
+- Python protocols are structural, so a class never declares that it implements one. The description is the
+  evidence: "`Sink` over a psycopg connection pool" means that `PostgresSink` implements `Sink`.
 
 ### What the handbook does not contain
 
@@ -78,8 +92,8 @@ This is where a diagram most easily becomes fiction:
 - **No enum members**, except where a signature or the prose spells them out.
 - **No table columns** beyond those mentioned in passing. There is no DDL dump.
 
-These are design decisions. Take them from the approved design in `.sop/planning/design/`, label them as
-proposed, and never present them as coming from the handbook.
+These are design decisions. Take them from the [approved design](.sop/planning/design/detailed-design.md),
+label them as proposed, and never present them as coming from the handbook.
 
 ### Where the handbook disagrees with itself
 
@@ -99,113 +113,123 @@ These are in [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md). When a diagram touches a 
 its section 11, follow the approved design or mark the point as open. Follow its wording rule
 (section 9, rule 12) in labels and notes.
 
-## Task: class diagrams
+## Making the report files again
 
-> **Being replanned.** The user chose PlantUML over Mermaid. This task and the data modeling task are
-> being planned in [.sop/planning](.sop/planning/rough-idea.md). Once the design there is approved, it
-> replaces anything below that differs.
+There are three sources, all in `.sop/planning/design/`:
 
-**Goal:** UML class diagrams of the production code that a reader can check against the handbook.
+| Source | Contents |
+|---|---|
+| `schema.sql` | The whole database, with a description of every table and column |
+| `diagrams/class-diagram.puml` | The class diagram |
+| `tools/make_word.py` | The text of the report |
 
-### Scope
+Everything else is made from them. A change by hand in `tables.md`, `erd.puml`, an image or the Word file
+is lost the next time.
 
-One diagram per area, plus one overview. The codebase has several hundred classes and interfaces, so
-a single diagram of everything is unreadable.
+You need PostgreSQL 15 or later, Python 3 with `python-docx`, Java, Graphviz and PlantUML (version 1.2026.10
+was used, from Maven Central). To look at the pages, you also need LibreOffice and `pdftoppm`.
 
-- Include production classes, interfaces, protocols and enums.
-- Exclude test modules, `web/verification/` and `conftest.py`.
-- Leave out plain error classes unless they form a hierarchy worth showing, such as
-  `PolicyViolation` → `SandboxError`.
-- Aim for at most about 20 classes per diagram. Split a larger area by its subdirectories, for
-  example `detector/rules`, `detector/windows` and `detector/sites`.
-- Much of the TypeScript is functions, not classes. Show an important function module as a class
-  marked `<<module>>`. Do not present it as a real class.
+**1. Start a temporary database server**, as root. Skip this if you have a server of your own.
 
-### Files
-
-```
-diagrams/
-  overview.md        areas and the contracts between them
-  <area>.md          one per area; <area>-<subdir>.md when split
+```bash
+export PGHOST=/var/lib/postgresql/sl-design PGUSER=postgres PGDATABASE=sl
+BIN=/usr/lib/postgresql/16/bin
+install -d -o postgres -m 700 $PGHOST
+su postgres -s /bin/bash -c "$BIN/initdb -D $PGHOST -U postgres -A trust"
+su postgres -s /bin/bash -c "$BIN/pg_ctl -D $PGHOST -l $PGHOST/server.log -o '-c listen_addresses= -c unix_socket_directories=$PGHOST' -w start"
 ```
 
-Each file contains a one-paragraph purpose, the Mermaid diagram, a **Sources** list (module path and
-handbook page) and a **Not shown** list.
+**2. Load and test the schema**, then make the files:
+
+```bash
+cd .sop/planning/design
+createdb sl
+psql -q -v ON_ERROR_STOP=1 -f schema.sql
+psql -q -v ON_ERROR_STOP=1 -f schema-test.sql | tail -4
+python3 tools/make_tables.py > tables.md
+python3 tools/make_erd.py > diagrams/erd.puml
+python3 tools/check_class_diagram.py diagrams/class-diagram.puml
+java -jar plantuml.jar -tsvg diagrams/*.puml
+java -jar plantuml.jar -Sdpi=250 -tpng diagrams/*.puml
+python3 tools/make_word.py ../../../report/Sentry-Loop-class-diagram-and-database.docx
+python3 tools/check_word.py ../../../report/Sentry-Loop-class-diagram-and-database.docx
+```
+
+**3. Look at every page.** The checks cannot see a bad page break or a label on top of a line.
+
+```bash
+soffice --headless --convert-to pdf --outdir "${TMPDIR:-/tmp}" ../../../report/*.docx
+pdftoppm -r 100 -png "${TMPDIR:-/tmp}/Sentry-Loop-class-diagram-and-database.pdf" "${TMPDIR:-/tmp}/page"
+```
+
+**4. Stop the temporary server** and delete its folder:
+
+```bash
+su postgres -s /bin/bash -c "$BIN/pg_ctl -D $PGHOST -w stop"
+rm -r /var/lib/postgresql/sl-design
+```
+
+## Task: class diagram
+
+**Goal:** one UML class diagram of the proposed design, for report section 4.3.3.1. It is finished and
+approved. This section is for changing it.
+
+**Scope:** 20 classes on one landscape A4 page. The user asked for 15 to 20, so a new class means that another
+one has to go. Fifteen classes hold data, and five are services that do the work.
+
+**Files:** `diagrams/class-diagram.puml`, and the texts in the first part of `tools/make_word.py`. The user
+chose PlantUML over Mermaid.
 
 ### Conventions
 
-- Mermaid `classDiagram`, so that GitHub renders it and changes can be reviewed as text.
-- Copy names and signatures exactly. Mermaid writes generics with tildes: `BoundedQueue~T~`.
-- Simplify a parameter list if it is long, but never rename or retype anything.
-- Visibility: `-` for TypeScript `private` and Python `_name`, otherwise `+`.
-- Stereotypes: `<<interface>>`, `<<protocol>>`, `<<enumeration>>`, `<<module>>`.
-- **Qualify repeated names.** `Severity`, `Settings`, `Envelope`, `Stats`, `Outcome`, `TenantPool`,
-  `Runner` and about forty others are defined separately in several places. They are different
-  classes. When two appear together, use an alias such as `class DetectorSeverity["detector.Severity"]`.
+- An attribute is the name of a column in camelCase: `closed_at` becomes `closedAt`. Show only the important
+  ones. Write `[0..1]` after the type if the column can be empty.
+- Private attributes have `-`, and public operations have `+`.
+- The multiplicities come from the keys of the database.
+- A class has the color of its table group in the ERD. Services are white and marked `<<service>>`.
+- The order of the classes and lines in the file decides the layout. Keep it when you edit.
 
-### Relationships
-
-Draw a line only when the handbook supports it:
-
-| Arrow | Meaning | Evidence needed |
+| Arrow | Meaning | Used for |
 |---|---|---|
-| `<\|--` | Inheritance | `extends X`, or a base in `class A(B)` |
-| `<\|..` | Realisation | `implements X`, or a description that names the protocol |
-| `..>` | Dependency | The type appears in a method's parameters or return type |
-| `-->`, `o--`, `*--` | Association, aggregation, composition | Prose stating that one holds the other |
-
-Python protocols are structural, so a class never declares that it implements one. The description
-is the evidence: "`Sink` over a psycopg connection pool" supports `PostgresSink` → `Sink`.
-
-Base classes such as `StrEnum`, `Protocol` and `BaseModel` become stereotypes, not boxes.
-
-Fields are missing from the handbook, so composition is rarely provable. Prefer `..>` when unsure.
-
-### Example
-
-```mermaid
-classDiagram
-    direction LR
-    class Sink {
-        <<protocol>>
-    }
-    class Counter {
-        <<protocol>>
-    }
-    class PostgresSink {
-        +write_detection(row) Written
-    }
-    class InMemoryCounter {
-        +observe(key, member, now_s, span_s) int
-    }
-    class RedisCounter {
-        +observe(key, member, now_s, span_s) int
-    }
-    class Written {
-        <<enumeration>>
-    }
-    Sink <|.. PostgresSink
-    Counter <|.. InMemoryCounter
-    Counter <|.. RedisCounter
-    PostgresSink ..> Written
-```
-
-Sources: `consume/ports.py`, `consume/postgres.py` (p. 66), `windows/counter.py` (p. 76).
-Not shown: members of `Written`, which the handbook does not list.
+| `<\|--` | Generalization | The three kinds of `Finding` |
+| `*--` | Composition | Parts that are deleted with the whole, such as the events of a site |
+| `o--` | Aggregation | An incident and its detections |
+| `--` | Association | Other rows that a key connects |
+| `..>` | Dependency | A service uses a class. Add `<<create>>` if it creates the objects |
 
 ### Done when
 
-1. Every class, method and relationship can be found on the page cited in **Sources**.
-2. Every diagram renders without a syntax error:
+1. `check_class_diagram.py` and `check_word.py` report 0 problems.
+2. You have looked at the image: every label is readable, and no label lies on a line.
+3. The report to the user says what changed and what was left out.
 
-   ```bash
-   npx -y @mermaid-js/mermaid-cli -i diagrams/detector.md -o "${TMPDIR:-/tmp}/detector.md"
-   ```
+## Task: database schema and ERD
 
-   It needs a Chrome binary. Where one is already installed, set `PUPPETEER_SKIP_DOWNLOAD=1` and pass
-   `-p` a JSON file with `executablePath` and, when running as root, `"args": ["--no-sandbox"]`.
-3. You have looked at the rendered image, and the labels are readable and the lines can be followed.
-4. The report to the user states what was left out and why.
+**Goal:** a tested database schema for section 4.3.5.1, and one ERD of it for section 4.3.5.2. Both are
+finished and approved. This section is for changing them.
+
+**Scope:** all 27 tables. The report shows every column, and the ERD shows only the keys. The contents page of
+the report uses 4.3.5.1 twice, so the ERD has the number 4.3.5.2.
+
+**Files:** `schema.sql`, `schema-test.sql`, and the texts in `tools/make_tables.py` (the rules of each table)
+and `tools/make_word.py`.
+
+### Conventions
+
+- Every table and column has a `COMMENT`, which is its description in the report. Use simple words and at most
+  two lines of the column table, which is about 80 characters.
+- A link between two tables of a customer also includes `org_id` or `site_id`.
+- Every rule needs a test in `schema-test.sql`. Remove the rule once to see that the test fails.
+- A new table also needs an entry in `GROUPS` (`database.py`), `RULES` (`make_tables.py`), `ORDER`
+  (`make_erd.py`) and `LINKS` (`make_word.py`). The tools stop if one is missing.
+- The report may say that the *schema* was tested. It must not say that the product is built or tested.
+
+### Done when
+
+1. `schema.sql` loads into an empty database, and all tests pass.
+2. `check_class_diagram.py` and `check_word.py` report 0 problems.
+3. You have looked at the ERD and at every page of the Word file.
+4. The report to the user says what changed and what was left out.
 
 ## Adding a task
 

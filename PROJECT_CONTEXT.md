@@ -5,6 +5,8 @@ Sentry Loop task without reading the 354-page engineering handbook first.
 
 - **Status: design stage.** No code exists yet, as a team member confirmed on 28 December 2026. This
   file describes the planned system.
+- **Designed and approved:** the class diagram, the database schema and the ERD. They are in the
+  [approved design](.sop/planning/design/detailed-design.md) and in the Word file in `report/`.
 - **Based on:** the engineering handbook, dated 13 November 2026. It describes the system as if it were
   already built and tested. Treat what it says as the plan, not as finished work.
 - **Do not report results.** The handbook prints test counts and model accuracy figures. Without code
@@ -125,8 +127,9 @@ are defined as data in `services/executor/src/state.ts`.
 
 PostgreSQL, 27 tables and 14 enum types. The handbook's heading says 26 tables, but it lists the 27
 names below. It does not list their columns.
-The columns are a design decision, made in [.sop/planning](.sop/planning/rough-idea.md). Until that
-design is approved, no column list is final.
+The [approved design](.sop/planning/design/detailed-design.md) adds them: 251 columns, listed in
+[tables.md](.sop/planning/design/tables.md) and defined in [schema.sql](.sop/planning/design/schema.sql).
+They stay a proposal until the team writes the code.
 
 | Group | Tables |
 |---|---|
@@ -159,7 +162,8 @@ Every tenant table has `ENABLE` **and** `FORCE ROW LEVEL SECURITY`, filtered on 
 - TypeScript: always go through `withTenant` in `db.ts`. Python: use `TenantPool` from the
   service's `tenancy.py`, where it has one.
 - Roles: `app_owner` (migrations), `app_rw` (all services), `app_worker` (retention sweep and block
-  expiry only), `auth_lookup` (owns two lookup functions used before the tenant is known).
+  expiry only), `auth_lookup` (owns the lookup functions used before the tenant is known: two in the
+  handbook, and a third one in the approved design).
 - Asking for another tenant's site returns an empty list, not a 403, so its existence is not revealed.
 
 ## 5. Contracts
@@ -373,24 +377,26 @@ scanning. The handbook cites them as `§4-1` to `§4-12`.
 **Nothing is built yet.** Describe the system as *planned* or *proposed*, never as implemented, tested
 or measured.
 
-**Gaps in the plan** that the design has to settle:
+**Gaps in the handbook's plan:**
 
-| Area | Gap in the handbook |
-|---|---|
-| `watch` | No loop runs the lockfile parsers, the advisory client and the nightly diff |
-| `audit_findings` | Nothing writes these rows |
-| `code_findings` | Has no `route` column, so a code finding would match the whole site and not one route |
-| `dep_findings` | npm and PyPI packages with the same name would collide |
+| Area | Gap | Status |
+|---|---|---|
+| `watch` | No loop runs the lockfile parsers, the advisory client and the nightly diff | Open |
+| `audit_findings` | Nothing writes these rows | Open. The design gives this job to `scanner` |
+| `code_findings` | Has no `route` column, so a code finding would match the whole site and not one route | Settled: the design adds `route` |
+| `dep_findings` | npm and PyPI packages with the same name would collide | Settled: the design adds `ecosystem` |
 
 **Waiting for a decision by the team:** the severity matrix, rule severities, window thresholds, the
-advisory source, the Semgrep licence, and session, throttling and retention defaults. Do not choose
-these silently. Propose an option and ask.
+advisory source, the Semgrep licence, how long incidents are kept, and defaults for sessions and
+throttling. Do not choose these silently. Propose an option and ask. The design keeps events for 30 days and
+detections for 90 days, as the handbook does.
 
 ## 12. Working on a task
 
 1. Find the area in [section 7](#7-code-map) and the rules that apply in
    [section 9](#9-rules-that-must-not-be-broken).
-2. Check [.sop/planning](.sop/planning/rough-idea.md) for decisions already made, and follow them.
+2. Check the [approved design](.sop/planning/design/detailed-design.md) for decisions already made, and
+   follow them.
 3. Anything the handbook does not state, such as class fields and table columns, is a new design
    decision. Label it as proposed and have the user confirm it.
 4. Check section 11 for open points before relying on a feature.
@@ -399,7 +405,7 @@ these silently. Propose an option and ask.
 
 | Task | Start from |
 |---|---|
-| Class diagram, database schema or ERD | [.sop/planning](.sop/planning/rough-idea.md) |
+| Class diagram, database schema or ERD | Finished, in `report/`. To change them, follow [AGENTS.md](AGENTS.md#making-the-report-files-again) |
 | Sequence or architecture diagram | Sections 3 to 6 are usually enough |
-| Writing code | Sections 3 to 9, and the approved design |
+| Writing code | Sections 3 to 9, [schema.sql](.sop/planning/design/schema.sql) and [tables.md](.sop/planning/design/tables.md) |
 | Report or presentation | Sections 1, 3 and 11 |

@@ -25,7 +25,7 @@ COLUMNS = """
   WHERE c.relkind = 'r' AND c.relnamespace = 'public'::regnamespace AND a.attnum > 0 AND NOT a.attisdropped
   ORDER BY c.relname, a.attnum"""
 KEYS = """
-  SELECT c.relname AS "table", k.contype AS kind, p.relname AS parent,
+  SELECT c.relname AS "table", k.contype AS kind, p.relname AS parent, k.confdeltype AS on_delete,
          (SELECT json_agg(a.attname ORDER BY u.i) FROM unnest(k.conkey) WITH ORDINALITY u(n, i)
           JOIN pg_attribute a ON a.attrelid = k.conrelid AND a.attnum = u.n) AS columns
   FROM pg_constraint k JOIN pg_class c ON c.oid = k.conrelid LEFT JOIN pg_class p ON p.oid = k.confrelid

@@ -86,8 +86,8 @@ Secret keys that the SDK uses to send data for a site.
 | `id` | UUID | PK | Yes | Unique id |
 | `org_id` | UUID | FK | Yes | Organization that owns the row |
 | `site_id` | UUID | FK → `sites` | Yes | Site that the key belongs to |
-| `prefix` | TEXT |  | Yes | Public first part of the key, used to find it |
-| `key_hash` | TEXT |  | Yes | Hash of the key. The key itself is never stored |
+| `prefix` | TEXT |  | Yes | Public first part of the key, to find it |
+| `key_hash` | TEXT |  | Yes | Hash of the key. The key is not stored |
 | `created_at` | TIMESTAMPTZ |  | Yes | When the key was created |
 | `last_used_at` | TIMESTAMPTZ |  | No | Last time the key was used |
 | `revoked_at` | TIMESTAMPTZ |  | No | When the key was turned off. Empty means it still works |
@@ -116,7 +116,7 @@ Metadata of one request to a protected site. Kept for 30 days.
 | `duration_ms` | INTEGER |  | Yes | Response time in milliseconds |
 | `content_length` | BIGINT |  | No | Content length in bytes, if known |
 | `ip` | INET |  | Yes | IP address of the visitor |
-| `query` | JSONB |  | Yes | Query parameters, with secret values removed |
+| `query` | JSONB |  | Yes | Query parameters without secret values |
 | `headers` | JSONB |  | Yes | The seven allowed headers only |
 | `sdk` | JSONB |  | Yes | Name and version of the SDK |
 
@@ -137,11 +137,11 @@ One rule that matched one event. An observation, not proof of an attack. Kept fo
 | `event_id` | UUID | FK → `events` | No | Event that matched. Emptied when the event is deleted |
 | `rule_id` | TEXT | FK → `rules` | Yes | Rule or window that matched |
 | `attack_class` | `attack_class` |  | Yes | Type of attack, copied from the rule |
-| `severity` | `severity` |  | Yes | How serious the match is, copied from the rule |
-| `mode` | `site_mode` |  | Yes | Mode of the rule for this site at that time |
-| `matched_field` | TEXT |  | No | Where it matched, such as query_value:id |
+| `severity` | `severity` |  | Yes | Severity, copied from the rule |
+| `mode` | `site_mode` |  | Yes | Mode of the rule at that time |
+| `matched_field` | TEXT |  | No | Where it matched, e.g. query_value:id |
 | `excerpt` | TEXT |  | No | Short part of the text that matched, up to 200 characters |
-| `ts` | TIMESTAMPTZ(3) |  | Yes | Time of the request, copied from the event |
+| `ts` | TIMESTAMPTZ(3) |  | Yes | Request time, copied from the event |
 | `source_ip` | INET |  | Yes | IP address, copied from the event |
 | `route` | TEXT |  | No | Route pattern, copied from the event. Empty for a window |
 
@@ -162,7 +162,7 @@ Detections grouped by site, IP address and attack class. Not proof that an attac
 | `incident_id` | UUID |  | Yes | Id used in links and messages |
 | `source_ip` | INET |  | Yes | IP address that sent the requests |
 | `attack_class` | `attack_class` |  | Yes | Type of attack |
-| `severity` | `severity` |  | Yes | Highest severity so far. It never goes down |
+| `severity` | `severity` |  | Yes | Highest severity so far. It never drops |
 | `detection_count` | INTEGER |  | Yes | Number of detections. It stays correct after old detections are deleted |
 | `correlated` | BOOLEAN |  | Yes | True if it matched a known weakness. It stays true |
 | `correlated_finding_id` | UUID | FK → `findings_index` | No | The matching weakness. Emptied if the finding is deleted |
@@ -196,7 +196,7 @@ The signature rules and sliding windows of the detector. Shared by all customers
 
 | Column | Type | Key | Required | Description |
 |---|---|---|---|---|
-| `id` | TEXT | PK | Yes | Short unique name, such as nullbyte-in-path |
+| `id` | TEXT | PK | Yes | Unique name, such as nullbyte-in-path |
 | `kind` | TEXT |  | Yes | signature or window |
 | `description` | TEXT |  | Yes | What the rule looks for, in plain words |
 | `attack_class` | `attack_class` |  | Yes | Type of attack that the rule points to |
@@ -282,10 +282,10 @@ A weakness that a scan found in the source code.
 | `file_path` | TEXT |  | Yes | File that contains the weakness |
 | `line` | INTEGER |  | Yes | Line number in the file |
 | `route` | TEXT |  | No | Route that runs this code, such as /api/orders/:id. Empty if unknown |
-| `attack_class` | `attack_class` |  | No | Type of attack that it allows. Empty if unknown |
+| `attack_class` | `attack_class` |  | No | Type of attack that it allows, if known |
 | `severity` | `severity` |  | Yes | How serious it is |
 | `status` | `finding_status` |  | Yes | open, fixed or ignored |
-| `snippet_redacted` | TEXT |  | No | Short piece of the code, with secrets removed |
+| `snippet_redacted` | TEXT |  | No | Short piece of the code without secrets |
 | `created_at` | TIMESTAMPTZ |  | Yes | When it was found |
 | `updated_at` | TIMESTAMPTZ |  | Yes | Last change |
 
@@ -324,10 +324,10 @@ A weakness seen from outside on a verified domain, such as a missing security he
 | `id` | UUID | PK | Yes | Unique id |
 | `org_id` | UUID | FK | Yes | Organization that owns the row |
 | `site_id` | UUID | FK → `sites` | Yes | Site that has the weakness |
-| `verification_id` | UUID | FK → `domain_verifications` | Yes | Proof of ownership that allowed the check |
+| `verification_id` | UUID | FK → `domain_verifications` | Yes | Proof of ownership behind the check |
 | `check_name` | TEXT |  | Yes | Name of the check |
 | `detail` | TEXT |  | No | What was seen |
-| `attack_class` | `attack_class` |  | No | Type of attack that it allows. Empty if unknown |
+| `attack_class` | `attack_class` |  | No | Type of attack that it allows, if known |
 | `severity` | `severity` |  | No | How serious it is. Empty if not rated |
 | `status` | `finding_status` |  | Yes | open, fixed or ignored |
 | `observed_at` | TIMESTAMPTZ |  | Yes | Last time it was seen |
@@ -343,7 +343,7 @@ A published warning about a weak package version. Shared by all customers.
 
 | Column | Type | Key | Required | Description |
 |---|---|---|---|---|
-| `id` | TEXT | PK | Yes | Public id of the warning, such as GHSA-0001 |
+| `id` | TEXT | PK | Yes | Public id, such as GHSA-0001 |
 | `summary` | TEXT |  | Yes | Short description |
 | `severity` | `severity` |  | No | How serious it is. Empty if the source does not say |
 | `attack_class` | `attack_class` |  | No | Type of attack, worked out from the CWE numbers. Empty if none fits |
@@ -365,11 +365,11 @@ Proof that the customer owns a domain. Needed before any check of that domain.
 | `org_id` | UUID | FK | Yes | Organization that owns the row |
 | `site_id` | UUID | FK → `sites` | Yes | Site that uses the domain |
 | `domain` | TEXT |  | Yes | Domain name in small letters |
-| `token` | TEXT |  | Yes | Code that the customer publishes in DNS |
+| `token` | TEXT |  | Yes | Code that the owner publishes in DNS |
 | `verified_at` | TIMESTAMPTZ |  | No | When ownership was proved. Empty means not proved |
 | `last_checked_at` | TIMESTAMPTZ |  | No | Last DNS check |
 | `last_result` | TEXT |  | No | Result of the last check: matched, not_matched or unknown |
-| `created_at` | TIMESTAMPTZ |  | Yes | When the customer asked for verification |
+| `created_at` | TIMESTAMPTZ |  | Yes | When verification was requested |
 
 **Rule**
 
@@ -387,13 +387,13 @@ One list of all findings, so an incident can be matched to a weakness with one s
 | `org_id` | UUID | FK | Yes | Organization that owns the row |
 | `site_id` | UUID | FK → `sites` | Yes | Site that has the weakness |
 | `source` | `finding_source` |  | Yes | Where the finding comes from: code, dep or audit |
-| `code_finding_id` | UUID | FK → `code_findings` | No | The code finding, if the source is code |
-| `dep_finding_id` | UUID | FK → `dep_findings` | No | The dependency finding, if the source is dep |
-| `audit_finding_id` | UUID | FK → `audit_findings` | No | The audit finding, if the source is audit |
+| `code_finding_id` | UUID | FK → `code_findings` | No | The finding, if the source is code |
+| `dep_finding_id` | UUID | FK → `dep_findings` | No | The finding, if the source is dep |
+| `audit_finding_id` | UUID | FK → `audit_findings` | No | The finding, if the source is audit |
 | `attack_class` | `attack_class` |  | Yes | Type of attack. Used to match incidents |
-| `severity` | `severity` |  | Yes | How serious it is. low if nobody rated it |
+| `severity` | `severity` |  | Yes | How serious it is. Not rated means low |
 | `route` | TEXT |  | No | Route with the weakness. Empty means the whole site |
-| `package` | TEXT |  | No | Package name, for a dependency finding |
+| `package` | TEXT |  | No | Package, for a dependency finding |
 | `status` | `finding_status` |  | Yes | open, fixed or ignored |
 | `first_seen_at` | TIMESTAMPTZ |  | Yes | First time it was found |
 | `last_seen_at` | TIMESTAMPTZ |  | Yes | Last time it was found |
@@ -418,11 +418,11 @@ What the agent proposes for an incident, and what happened to the proposal.
 | `state` | `action_state` |  | Yes | Where the action is in its life. It starts as proposed |
 | `source` | `action_source` |  | Yes | Who proposed it: the model, the fallback or a person |
 | `target` | TEXT |  | Yes | IP address, or a route if nothing is blocked |
-| `reason_code` | `attack_class` |  | Yes | Type of attack, sent to the SDK as the reason |
-| `explanation` | TEXT |  | Yes | Reason in plain words, shown to the customer |
+| `reason_code` | `attack_class` |  | Yes | Type of attack, as a reason for the SDK |
+| `explanation` | TEXT |  | Yes | Reason in plain words for the customer |
 | `confidence` | TEXT |  | No | low, medium or high |
 | `duration_minutes` | INTEGER |  | No | Length of a block or limit, up to 1,440 minutes (one day) |
-| `rate_limit_rpm` | INTEGER |  | No | Allowed requests per minute, for a rate limit |
+| `rate_limit_rpm` | INTEGER |  | No | Allowed requests per minute |
 | `created_at` | TIMESTAMPTZ |  | Yes | When it was proposed |
 | `applied_at` | TIMESTAMPTZ |  | No | When it was applied |
 | `expires_at` | TIMESTAMPTZ |  | No | When it stops. Empty until it is applied |
@@ -445,7 +445,7 @@ A request for a person to decide about an action.
 | `requested_at` | TIMESTAMPTZ |  | Yes | When the request was made |
 | `expires_at` | TIMESTAMPTZ |  | Yes | Deadline: 24 hours after the request |
 | `decision` | `approval_decision` |  | No | approved, rejected or expired. Empty means still waiting |
-| `decided_by` | UUID | FK → `users` | No | User who decided. Empty if the request expired |
+| `decided_by` | UUID | FK → `users` | No | User who decided. Empty if it expired |
 | `decided_at` | TIMESTAMPTZ |  | No | When it was decided or expired |
 
 **Rules**
@@ -468,7 +468,7 @@ A block or rate limit that the SDK applies.
 | `rate_limit_rpm` | INTEGER |  | No | Allowed requests per minute, for a limit |
 | `state` | TEXT |  | Yes | active, expired or undone |
 | `created_at` | TIMESTAMPTZ |  | Yes | When it started |
-| `until` | TIMESTAMPTZ |  | Yes | When it ends. Every block must have an end |
+| `until` | TIMESTAMPTZ |  | Yes | When it ends. Every block has an end |
 
 **Rules**
 
@@ -485,7 +485,7 @@ Addresses that must never be blocked. It always wins over a block.
 | `org_id` | UUID | FK | Yes | Organization that owns the row |
 | `site_id` | UUID | FK → `sites` | Yes | Site where it applies |
 | `ip_range` | CIDR |  | Yes | Allowed address or range of addresses |
-| `note` | TEXT |  | No | Why it is allowed, such as office network |
+| `note` | TEXT |  | No | Reason, such as office network |
 | `created_at` | TIMESTAMPTZ |  | Yes | When it was added |
 
 **Rule**
@@ -506,7 +506,7 @@ Record of each time the agent decided about an incident.
 | `prompt_version` | TEXT |  | Yes | Version of the instructions |
 | `used_fallback` | BOOLEAN |  | Yes | True if the fixed rules decided and not the model |
 | `validator_result` | `validator_result` |  | Yes | Whether the answer passed the checks |
-| `validator_reason` | TEXT |  | No | Why the answer was changed or rejected |
+| `validator_reason` | TEXT |  | No | Why it was changed or rejected |
 | `severity_agreed` | BOOLEAN |  | No | Whether the model agreed with the severity. Recorded only, never used |
 | `latency_ms` | INTEGER |  | No | Time to answer in milliseconds |
 | `prompt_tokens` | INTEGER |  | No | Size of the question in tokens |
@@ -545,9 +545,9 @@ A phone or browser that can receive push messages.
 | `id` | UUID | PK | Yes | Unique id |
 | `org_id` | UUID | FK | Yes | Organization that owns the row |
 | `user_id` | UUID | FK → `memberships` | Yes | Member who owns the device |
-| `endpoint` | TEXT |  | Yes | Address of the push service for this device |
+| `endpoint` | TEXT |  | Yes | Push service address of this device |
 | `created_at` | TIMESTAMPTZ |  | Yes | When the device was added |
-| `revoked_at` | TIMESTAMPTZ |  | No | When push was turned off. The row is kept |
+| `revoked_at` | TIMESTAMPTZ |  | No | When push messages were turned off |
 
 **Rule**
 
@@ -562,11 +562,11 @@ Permanent record of every enforcement step. Rows cannot be changed or deleted.
 | `id` | UUID | PK | Yes | Unique id |
 | `org_id` | UUID | FK → `orgs` | Yes | Organization that the record is about |
 | `actor_type` | `actor_type` |  | Yes | Who acted: user, agent or system |
-| `actor_id` | UUID |  | No | Id of the user, if a user acted. Not a foreign key, so it stays if the user is deleted |
+| `actor_id` | UUID |  | No | Id of the user. Not a foreign key, so it stays if the user is deleted |
 | `event` | TEXT |  | Yes | What happened, such as action.applied |
-| `entity_type` | TEXT |  | Yes | Kind of record that changed, such as action |
+| `entity_type` | TEXT |  | Yes | Kind of changed record, such as action |
 | `entity_id` | UUID |  | Yes | Id of the record that changed |
-| `reason` | TEXT |  | No | Reason in plain words, up to 2,000 characters |
+| `reason` | TEXT |  | No | Reason, up to 2,000 characters |
 | `before` | JSONB |  | No | Values before the change |
 | `after` | JSONB |  | No | Values after the change |
 | `created_at` | TIMESTAMPTZ |  | Yes | When it happened |

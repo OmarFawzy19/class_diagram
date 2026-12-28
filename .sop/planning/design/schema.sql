@@ -130,8 +130,8 @@ COMMENT ON TABLE  site_keys              IS 'Secret keys that the SDK uses to se
 COMMENT ON COLUMN site_keys.id           IS 'Unique id';
 COMMENT ON COLUMN site_keys.org_id       IS 'Organization that owns the row';
 COMMENT ON COLUMN site_keys.site_id      IS 'Site that the key belongs to';
-COMMENT ON COLUMN site_keys.prefix       IS 'Public first part of the key, used to find it';
-COMMENT ON COLUMN site_keys.key_hash     IS 'Hash of the key. The key itself is never stored';
+COMMENT ON COLUMN site_keys.prefix       IS 'Public first part of the key, to find it';
+COMMENT ON COLUMN site_keys.key_hash     IS 'Hash of the key. The key is not stored';
 COMMENT ON COLUMN site_keys.created_at   IS 'When the key was created';
 COMMENT ON COLUMN site_keys.last_used_at IS 'Last time the key was used';
 COMMENT ON COLUMN site_keys.revoked_at   IS 'When the key was turned off. Empty means it still works';
@@ -168,7 +168,7 @@ COMMENT ON COLUMN events.status         IS 'HTTP status code of the response';
 COMMENT ON COLUMN events.duration_ms    IS 'Response time in milliseconds';
 COMMENT ON COLUMN events.content_length IS 'Content length in bytes, if known';
 COMMENT ON COLUMN events.ip             IS 'IP address of the visitor';
-COMMENT ON COLUMN events.query          IS 'Query parameters, with secret values removed';
+COMMENT ON COLUMN events.query          IS 'Query parameters without secret values';
 COMMENT ON COLUMN events.headers        IS 'The seven allowed headers only';
 COMMENT ON COLUMN events.sdk            IS 'Name and version of the SDK';
 
@@ -182,7 +182,7 @@ CREATE TABLE rules (
   CONSTRAINT rules_threshold_for_windows CHECK ((kind = 'window') = (default_threshold IS NOT NULL))
 );
 COMMENT ON TABLE  rules                   IS 'The signature rules and sliding windows of the detector. Shared by all customers.';
-COMMENT ON COLUMN rules.id                IS 'Short unique name, such as nullbyte-in-path';
+COMMENT ON COLUMN rules.id                IS 'Unique name, such as nullbyte-in-path';
 COMMENT ON COLUMN rules.kind              IS 'signature or window';
 COMMENT ON COLUMN rules.description       IS 'What the rule looks for, in plain words';
 COMMENT ON COLUMN rules.attack_class      IS 'Type of attack that the rule points to';
@@ -217,11 +217,11 @@ COMMENT ON COLUMN detections.detection_id  IS 'Id made from the event, rule and 
 COMMENT ON COLUMN detections.event_id      IS 'Event that matched. Emptied when the event is deleted';
 COMMENT ON COLUMN detections.rule_id       IS 'Rule or window that matched';
 COMMENT ON COLUMN detections.attack_class  IS 'Type of attack, copied from the rule';
-COMMENT ON COLUMN detections.severity      IS 'How serious the match is, copied from the rule';
-COMMENT ON COLUMN detections.mode          IS 'Mode of the rule for this site at that time';
-COMMENT ON COLUMN detections.matched_field IS 'Where it matched, such as query_value:id';
+COMMENT ON COLUMN detections.severity      IS 'Severity, copied from the rule';
+COMMENT ON COLUMN detections.mode          IS 'Mode of the rule at that time';
+COMMENT ON COLUMN detections.matched_field IS 'Where it matched, e.g. query_value:id';
 COMMENT ON COLUMN detections.excerpt       IS 'Short part of the text that matched, up to 200 characters';
-COMMENT ON COLUMN detections.ts            IS 'Time of the request, copied from the event';
+COMMENT ON COLUMN detections.ts            IS 'Request time, copied from the event';
 COMMENT ON COLUMN detections.source_ip     IS 'IP address, copied from the event';
 COMMENT ON COLUMN detections.route         IS 'Route pattern, copied from the event. Empty for a window';
 
@@ -327,10 +327,10 @@ COMMENT ON COLUMN code_findings.check_name       IS 'Name of the check, such as 
 COMMENT ON COLUMN code_findings.file_path        IS 'File that contains the weakness';
 COMMENT ON COLUMN code_findings.line             IS 'Line number in the file';
 COMMENT ON COLUMN code_findings.route            IS 'Route that runs this code, such as /api/orders/:id. Empty if unknown';
-COMMENT ON COLUMN code_findings.attack_class     IS 'Type of attack that it allows. Empty if unknown';
+COMMENT ON COLUMN code_findings.attack_class     IS 'Type of attack that it allows, if known';
 COMMENT ON COLUMN code_findings.severity         IS 'How serious it is';
 COMMENT ON COLUMN code_findings.status           IS 'open, fixed or ignored';
-COMMENT ON COLUMN code_findings.snippet_redacted IS 'Short piece of the code, with secrets removed';
+COMMENT ON COLUMN code_findings.snippet_redacted IS 'Short piece of the code without secrets';
 COMMENT ON COLUMN code_findings.created_at       IS 'When it was found';
 COMMENT ON COLUMN code_findings.updated_at       IS 'Last change';
 
@@ -344,7 +344,7 @@ CREATE TABLE advisories (
   fetched_at    timestamptz  NOT NULL DEFAULT now()
 );
 COMMENT ON TABLE  advisories              IS 'A published warning about a weak package version. Shared by all customers.';
-COMMENT ON COLUMN advisories.id           IS 'Public id of the warning, such as GHSA-0001';
+COMMENT ON COLUMN advisories.id           IS 'Public id, such as GHSA-0001';
 COMMENT ON COLUMN advisories.summary      IS 'Short description';
 COMMENT ON COLUMN advisories.severity     IS 'How serious it is. Empty if the source does not say';
 COMMENT ON COLUMN advisories.attack_class IS 'Type of attack, worked out from the CWE numbers. Empty if none fits';
@@ -401,11 +401,11 @@ COMMENT ON COLUMN domain_verifications.id              IS 'Unique id';
 COMMENT ON COLUMN domain_verifications.org_id          IS 'Organization that owns the row';
 COMMENT ON COLUMN domain_verifications.site_id         IS 'Site that uses the domain';
 COMMENT ON COLUMN domain_verifications.domain          IS 'Domain name in small letters';
-COMMENT ON COLUMN domain_verifications.token           IS 'Code that the customer publishes in DNS';
+COMMENT ON COLUMN domain_verifications.token           IS 'Code that the owner publishes in DNS';
 COMMENT ON COLUMN domain_verifications.verified_at     IS 'When ownership was proved. Empty means not proved';
 COMMENT ON COLUMN domain_verifications.last_checked_at IS 'Last DNS check';
 COMMENT ON COLUMN domain_verifications.last_result     IS 'Result of the last check: matched, not_matched or unknown';
-COMMENT ON COLUMN domain_verifications.created_at      IS 'When the customer asked for verification';
+COMMENT ON COLUMN domain_verifications.created_at      IS 'When verification was requested';
 
 CREATE TABLE audit_findings (
   id               uuid           PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -427,10 +427,10 @@ COMMENT ON TABLE  audit_findings                 IS 'A weakness seen from outsid
 COMMENT ON COLUMN audit_findings.id              IS 'Unique id';
 COMMENT ON COLUMN audit_findings.org_id          IS 'Organization that owns the row';
 COMMENT ON COLUMN audit_findings.site_id         IS 'Site that has the weakness';
-COMMENT ON COLUMN audit_findings.verification_id IS 'Proof of ownership that allowed the check';
+COMMENT ON COLUMN audit_findings.verification_id IS 'Proof of ownership behind the check';
 COMMENT ON COLUMN audit_findings.check_name      IS 'Name of the check';
 COMMENT ON COLUMN audit_findings.detail          IS 'What was seen';
-COMMENT ON COLUMN audit_findings.attack_class    IS 'Type of attack that it allows. Empty if unknown';
+COMMENT ON COLUMN audit_findings.attack_class    IS 'Type of attack that it allows, if known';
 COMMENT ON COLUMN audit_findings.severity        IS 'How serious it is. Empty if not rated';
 COMMENT ON COLUMN audit_findings.status          IS 'open, fixed or ignored';
 COMMENT ON COLUMN audit_findings.observed_at     IS 'Last time it was seen';
@@ -468,13 +468,13 @@ COMMENT ON COLUMN findings_index.id               IS 'Unique id. It never change
 COMMENT ON COLUMN findings_index.org_id           IS 'Organization that owns the row';
 COMMENT ON COLUMN findings_index.site_id          IS 'Site that has the weakness';
 COMMENT ON COLUMN findings_index.source           IS 'Where the finding comes from: code, dep or audit';
-COMMENT ON COLUMN findings_index.code_finding_id  IS 'The code finding, if the source is code';
-COMMENT ON COLUMN findings_index.dep_finding_id   IS 'The dependency finding, if the source is dep';
-COMMENT ON COLUMN findings_index.audit_finding_id IS 'The audit finding, if the source is audit';
+COMMENT ON COLUMN findings_index.code_finding_id  IS 'The finding, if the source is code';
+COMMENT ON COLUMN findings_index.dep_finding_id   IS 'The finding, if the source is dep';
+COMMENT ON COLUMN findings_index.audit_finding_id IS 'The finding, if the source is audit';
 COMMENT ON COLUMN findings_index.attack_class     IS 'Type of attack. Used to match incidents';
-COMMENT ON COLUMN findings_index.severity         IS 'How serious it is. low if nobody rated it';
+COMMENT ON COLUMN findings_index.severity         IS 'How serious it is. Not rated means low';
 COMMENT ON COLUMN findings_index.route            IS 'Route with the weakness. Empty means the whole site';
-COMMENT ON COLUMN findings_index.package          IS 'Package name, for a dependency finding';
+COMMENT ON COLUMN findings_index.package          IS 'Package, for a dependency finding';
 COMMENT ON COLUMN findings_index.status           IS 'open, fixed or ignored';
 COMMENT ON COLUMN findings_index.first_seen_at    IS 'First time it was found';
 COMMENT ON COLUMN findings_index.last_seen_at     IS 'Last time it was found';
@@ -510,7 +510,7 @@ COMMENT ON COLUMN incidents.site_id               IS 'Site that was targeted';
 COMMENT ON COLUMN incidents.incident_id           IS 'Id used in links and messages';
 COMMENT ON COLUMN incidents.source_ip             IS 'IP address that sent the requests';
 COMMENT ON COLUMN incidents.attack_class          IS 'Type of attack';
-COMMENT ON COLUMN incidents.severity              IS 'Highest severity so far. It never goes down';
+COMMENT ON COLUMN incidents.severity              IS 'Highest severity so far. It never drops';
 COMMENT ON COLUMN incidents.detection_count       IS 'Number of detections. It stays correct after old detections are deleted';
 COMMENT ON COLUMN incidents.correlated            IS 'True if it matched a known weakness. It stays true';
 COMMENT ON COLUMN incidents.correlated_finding_id IS 'The matching weakness. Emptied if the finding is deleted';
@@ -568,11 +568,11 @@ COMMENT ON COLUMN actions.kind             IS 'alert, temp_block, rate_limit or 
 COMMENT ON COLUMN actions.state            IS 'Where the action is in its life. It starts as proposed';
 COMMENT ON COLUMN actions.source           IS 'Who proposed it: the model, the fallback or a person';
 COMMENT ON COLUMN actions.target           IS 'IP address, or a route if nothing is blocked';
-COMMENT ON COLUMN actions.reason_code      IS 'Type of attack, sent to the SDK as the reason';
-COMMENT ON COLUMN actions.explanation      IS 'Reason in plain words, shown to the customer';
+COMMENT ON COLUMN actions.reason_code      IS 'Type of attack, as a reason for the SDK';
+COMMENT ON COLUMN actions.explanation      IS 'Reason in plain words for the customer';
 COMMENT ON COLUMN actions.confidence       IS 'low, medium or high';
 COMMENT ON COLUMN actions.duration_minutes IS 'Length of a block or limit, up to 1,440 minutes (one day)';
-COMMENT ON COLUMN actions.rate_limit_rpm   IS 'Allowed requests per minute, for a rate limit';
+COMMENT ON COLUMN actions.rate_limit_rpm   IS 'Allowed requests per minute';
 COMMENT ON COLUMN actions.created_at       IS 'When it was proposed';
 COMMENT ON COLUMN actions.applied_at       IS 'When it was applied';
 COMMENT ON COLUMN actions.expires_at       IS 'When it stops. Empty until it is applied';
@@ -598,7 +598,7 @@ COMMENT ON COLUMN approvals.action_id    IS 'Action that waits for the decision'
 COMMENT ON COLUMN approvals.requested_at IS 'When the request was made';
 COMMENT ON COLUMN approvals.expires_at   IS 'Deadline: 24 hours after the request';
 COMMENT ON COLUMN approvals.decision     IS 'approved, rejected or expired. Empty means still waiting';
-COMMENT ON COLUMN approvals.decided_by   IS 'User who decided. Empty if the request expired';
+COMMENT ON COLUMN approvals.decided_by   IS 'User who decided. Empty if it expired';
 COMMENT ON COLUMN approvals.decided_at   IS 'When it was decided or expired';
 
 CREATE TABLE blocks (
@@ -627,7 +627,7 @@ COMMENT ON COLUMN blocks.ip_range       IS 'Blocked address or range of addresse
 COMMENT ON COLUMN blocks.rate_limit_rpm IS 'Allowed requests per minute, for a limit';
 COMMENT ON COLUMN blocks.state          IS 'active, expired or undone';
 COMMENT ON COLUMN blocks.created_at     IS 'When it started';
-COMMENT ON COLUMN blocks.until          IS 'When it ends. Every block must have an end';
+COMMENT ON COLUMN blocks.until          IS 'When it ends. Every block has an end';
 
 CREATE TABLE allowlist (
   id          uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -644,7 +644,7 @@ COMMENT ON COLUMN allowlist.id         IS 'Unique id';
 COMMENT ON COLUMN allowlist.org_id     IS 'Organization that owns the row';
 COMMENT ON COLUMN allowlist.site_id    IS 'Site where it applies';
 COMMENT ON COLUMN allowlist.ip_range   IS 'Allowed address or range of addresses';
-COMMENT ON COLUMN allowlist.note       IS 'Why it is allowed, such as office network';
+COMMENT ON COLUMN allowlist.note       IS 'Reason, such as office network';
 COMMENT ON COLUMN allowlist.created_at IS 'When it was added';
 
 CREATE TABLE agent_calls (
@@ -674,7 +674,7 @@ COMMENT ON COLUMN agent_calls.model             IS 'Name of the model, or none';
 COMMENT ON COLUMN agent_calls.prompt_version    IS 'Version of the instructions';
 COMMENT ON COLUMN agent_calls.used_fallback     IS 'True if the fixed rules decided and not the model';
 COMMENT ON COLUMN agent_calls.validator_result  IS 'Whether the answer passed the checks';
-COMMENT ON COLUMN agent_calls.validator_reason  IS 'Why the answer was changed or rejected';
+COMMENT ON COLUMN agent_calls.validator_reason  IS 'Why it was changed or rejected';
 COMMENT ON COLUMN agent_calls.severity_agreed   IS 'Whether the model agreed with the severity. Recorded only, never used';
 COMMENT ON COLUMN agent_calls.latency_ms        IS 'Time to answer in milliseconds';
 COMMENT ON COLUMN agent_calls.prompt_tokens     IS 'Size of the question in tokens';
@@ -725,9 +725,9 @@ COMMENT ON TABLE  devices            IS 'A phone or browser that can receive pus
 COMMENT ON COLUMN devices.id         IS 'Unique id';
 COMMENT ON COLUMN devices.org_id     IS 'Organization that owns the row';
 COMMENT ON COLUMN devices.user_id    IS 'Member who owns the device';
-COMMENT ON COLUMN devices.endpoint   IS 'Address of the push service for this device';
+COMMENT ON COLUMN devices.endpoint   IS 'Push service address of this device';
 COMMENT ON COLUMN devices.created_at IS 'When the device was added';
-COMMENT ON COLUMN devices.revoked_at IS 'When push was turned off. The row is kept';
+COMMENT ON COLUMN devices.revoked_at IS 'When push messages were turned off';
 
 CREATE TABLE audit_log (
   id           uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -747,11 +747,11 @@ COMMENT ON TABLE  audit_log             IS 'Permanent record of every enforcemen
 COMMENT ON COLUMN audit_log.id          IS 'Unique id';
 COMMENT ON COLUMN audit_log.org_id      IS 'Organization that the record is about';
 COMMENT ON COLUMN audit_log.actor_type  IS 'Who acted: user, agent or system';
-COMMENT ON COLUMN audit_log.actor_id    IS 'Id of the user, if a user acted. Not a foreign key, so it stays if the user is deleted';
+COMMENT ON COLUMN audit_log.actor_id    IS 'Id of the user. Not a foreign key, so it stays if the user is deleted';
 COMMENT ON COLUMN audit_log.event       IS 'What happened, such as action.applied';
-COMMENT ON COLUMN audit_log.entity_type IS 'Kind of record that changed, such as action';
+COMMENT ON COLUMN audit_log.entity_type IS 'Kind of changed record, such as action';
 COMMENT ON COLUMN audit_log.entity_id   IS 'Id of the record that changed';
-COMMENT ON COLUMN audit_log.reason      IS 'Reason in plain words, up to 2,000 characters';
+COMMENT ON COLUMN audit_log.reason      IS 'Reason, up to 2,000 characters';
 COMMENT ON COLUMN audit_log.before      IS 'Values before the change';
 COMMENT ON COLUMN audit_log.after       IS 'Values after the change';
 COMMENT ON COLUMN audit_log.created_at  IS 'When it happened';

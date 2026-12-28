@@ -1,6 +1,6 @@
 # Design: class diagram, database schema and ERD
 
-**Status:** draft for your review, 28 December 2026.
+**Status:** approved on 28 December 2026. The finished [Word file](../../../report/Sentry-Loop-class-diagram-and-database.docx) is based on it.
 
 This design covers three sections of the Sentry Loop graduation report:
 
@@ -26,13 +26,13 @@ attack target a route with a known weakness, it tells the team and proposes an a
 
 **The problem.** The project has no code yet. The engineering handbook is the plan. It names all the
 database tables, but it does not list their columns. It names many classes, but not their attributes.
-This design fills in the missing parts, so the report will call the result the *proposed design*.
+This design fills in the missing parts, so the report calls the result the *proposed design*.
 
 **The main idea.** One SQL file describes the whole database, and it runs on a real PostgreSQL server.
 The ERD and the column tables are made from that database. The class diagram is compared with it. This
 way the three sections of the report cannot disagree.
 
-**The result so far:**
+**The result:**
 
 | Part | Result |
 |---|---|
@@ -40,6 +40,7 @@ way the three sections of the report cannot disagree.
 | Database schema | 27 tables, 251 columns, 14 enum types, 41 links between tables |
 | ERD | All 27 tables on one landscape page, with no crossing lines |
 | Tests of the schema | 140 passed on PostgreSQL 16 |
+| Word file | 20 pages, with 2 figures and 39 tables |
 
 These tests check the proposed schema only. They say nothing about the product, which is not built.
 
@@ -208,11 +209,13 @@ flowchart TB
 | 3 | Class diagram | [diagrams/class-diagram.puml](diagrams/class-diagram.puml), with [PNG](diagrams/class-diagram.png) and [SVG](diagrams/class-diagram.svg) | Section 4.3.3.1 |
 | 4 | Column tables | [tables.md](tables.md) | Section 4.3.5.1 |
 | 5 | ERD | [diagrams/erd.puml](diagrams/erd.puml), with [PNG](diagrams/erd.png) and [SVG](diagrams/erd.svg) | Section 4.3.5.2 |
-| 6 | Tools | [make_tables.py](tools/make_tables.py), [make_erd.py](tools/make_erd.py), [check_class_diagram.py](tools/check_class_diagram.py) | Making 4 and 5 from the database, and comparing 3 with it |
-| 7 | Word file | Made in the next phase | Your report |
+| 6 | Tools for the design | [make_tables.py](tools/make_tables.py), [make_erd.py](tools/make_erd.py), [check_class_diagram.py](tools/check_class_diagram.py) | Making 4 and 5 from the database, and comparing 3 with it |
+| 7 | Word file, with copies of the images | [report](../../../report) | Your report |
+| 8 | Tools for the Word file | [make_word.py](tools/make_word.py), which contains the text of the report, [word_file.py](tools/word_file.py) and [check_word.py](tools/check_word.py) | Making 7, and comparing it with 1, 3 and 5 |
 
 After a change in `schema.sql`, load it into an empty database and set `PGDATABASE` to the name of that
-database. Then run these commands in this folder. They need Python 3, and PlantUML with Graphviz:
+database. Then run these commands in this folder. They need Python 3 with `python-docx`, and PlantUML with
+Graphviz:
 
 ```bash
 python3 tools/make_tables.py > tables.md
@@ -232,6 +235,14 @@ java -jar plantuml.jar -tsvg diagrams/*.puml
 
 ```bash
 java -jar plantuml.jar -Sdpi=250 -tpng diagrams/*.puml
+```
+
+```bash
+python3 tools/make_word.py ../../../report/Sentry-Loop-class-diagram-and-database.docx
+```
+
+```bash
+python3 tools/check_word.py ../../../report/Sentry-Loop-class-diagram-and-database.docx
 ```
 
 ### Class diagram
@@ -332,14 +343,15 @@ they do the work.
 
 | Section | Contents | Pages |
 |---|---|---|
-| 4.3.3.1 Class Diagram | Introduction, the figure on a landscape page, how to read it, classes, relationships, enumerations, design choices | about 4 |
-| 4.3.5.1 Database Schema | Introduction, table groups, types, all 27 column tables with their rules, tenant isolation, normal forms | about 9 |
-| 4.3.5.2 ERD | Introduction, the figure on a landscape page, how to read it, the relationships | about 3 |
-| References | The sources in [Appendix B](#b-research-findings), in IEEE style | about 1 |
+| 4.3.3.1 Class Diagram | Introduction, symbols, the figure on a landscape page, classes, operations, relationships, enumerations, design choices | 1 to 5 |
+| 4.3.5.1 Database Schema | Introduction, table groups, keys, types, all 27 column tables with their rules, tenant isolation, normal forms | 5 to 17 |
+| 4.3.5.2 ERD | Introduction, symbols, the figure on a landscape page, the relationships | 17 to 19 |
+| References | The sources in [Appendix B](#b-research-findings), in IEEE style | 20 |
 
-- The page numbers are estimates. We planned 6 to 8 pages for section 4.3.5.1, but the design has 251
-  columns, so it can become one or two pages longer.
-- Captions use Word's own numbering, so the numbers change by themselves when you paste the sections.
+- The file is longer than the 17 pages that this design expected. Every table stays on one page, so some
+  pages have free space at the end.
+- Captions use Word's own numbering. After pasting, select everything and press F9 to update the numbers.
+- The section numbers are normal text. The text also mentions sections 4.3.5 and 4.3.5.1.
 
 ## Data models
 
@@ -349,7 +361,7 @@ they do the work.
 |---|---|
 | Table and column names are in English, in `snake_case`, and tables are plural | The handbook writes them this way |
 | The primary key is a random UUID, unless a natural key exists | A UUID does not reveal how many rows exist |
-| Times are stored with the time zone | Customers and servers can be in different zones |
+| Times are stored as exact moments (`TIMESTAMPTZ`) | Customers and servers can be in different time zones |
 | Every customer table has `org_id`. Tables about one site usually have `site_id` too | Needed for [tenant isolation](#tenant-isolation) |
 
 ### Tables
@@ -424,7 +436,7 @@ Standard PostgreSQL types:
 | `TEXT`, `CITEXT` | Text. `CITEXT` ignores capital letters, which suits email addresses |
 | `INTEGER`, `SMALLINT`, `BIGINT`, `NUMERIC` | Numbers. `NUMERIC` keeps the cost exact |
 | `BOOLEAN` | Yes or no |
-| `TIMESTAMPTZ` | A time with its time zone |
+| `TIMESTAMPTZ` | An exact moment, the same in every time zone |
 | `INET`, `CIDR` | One IP address, a range of addresses |
 | `JSONB` | Small sets of named values, such as the request headers |
 | `INTEGER[]` | A list of numbers |
@@ -599,14 +611,24 @@ psql -q -v ON_ERROR_STOP=1 -f schema-test.sql
 | All 48 attributes in the class diagram exist in the database with the same type | Passed |
 | All 13 lines with multiplicities agree with the keys in the database | Passed |
 | No line crosses another | Passed in the ERD. Two lines cross in the class diagram |
-| Text size on a landscape A4 page with 15 mm margins | 8.6 pt in the class diagram, 7.4 pt in the ERD |
+| Text size on a landscape A4 page with 15 mm margins | 8.5 pt in the class diagram, 7.4 pt in the ERD |
 
-### Checks of the Word file (next phase)
+### Checks of the Word file
 
-- Every page is turned into a picture and looked at.
-- The column tables are compared with the database.
-- The text is searched for words that claim too much, such as *implemented*, *tested* or *compromised*.
-- Every source in the reference list is used in the text.
+| Check | Result |
+|---|---|
+| All 27 column tables and all 41 relationships agree with the database | Passed |
+| All 20 classes, 19 operations, 14 relationships and 10 enumerations agree with the class diagram | Passed |
+| The numbers in the text are right, such as 251 columns and 140 tests | Passed |
+| Captions are numbered in order, and the text mentions every figure and table | Passed |
+| Every source is used, and every number in the text has a source | Passed |
+| Both figures are the approved images | Passed |
+| No word claims too much, such as *implemented* or *compromised* | Passed |
+| The file follows the Word format | Passed |
+| Every page turned into a picture and looked at | 20 pages. No table continues on a second page |
+
+`check_word.py` does the first seven checks. **Does it notice a mistake?** I put 40 different mistakes into
+copies of the file, one at a time. It noticed all 40.
 
 ## Appendices
 
@@ -619,7 +641,7 @@ psql -q -v ON_ERROR_STOP=1 -f schema-test.sql
 | Drawing by hand, such as draw.io | Full control over the layout | Mistakes are easy to miss, and every change is manual work | Not used |
 | **A real PostgreSQL 16** to test the schema | Finds mistakes that reading does not find | Needs a server | Used |
 | Writing the tables only in Word | Fast | Nothing checks them, and they can disagree with the ERD | Not used |
-| **Word file made by a script** | Tables come directly from the database | The layout needs checking by eye | Planned |
+| **Word file made by a script** | Tables come directly from the database | The layout needs checking by eye | Used |
 
 ### B. Research findings
 
@@ -670,3 +692,5 @@ The details are in the research files:
 - **The text in the ERD is small.** It is readable on a landscape A4 page with 15 mm margins. With wider
   margins it gets smaller.
 - **PostgreSQL 15 or later is needed.** I tested only version 16. The handbook does not name a version.
+- **I looked at the pages in LibreOffice, not in Microsoft Word.** The page breaks can be a little different
+  there.
